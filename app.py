@@ -20,33 +20,137 @@ def compute_investment(df, stock, amount=1000.0):
     return amount * df[stock].iloc[-1]
 
 
-st.set_page_config(page_title="Stock Explorer", layout="wide")
-st.title("📈 Stock Price Explorer")
-
 @st.cache_data
 def load_data():
-    # This stock dataset is built into plotly — no file to download or push!
-    df = px.data.stocks()              # columns: date + 6 big tech stocks
+    df = px.data.stocks()
     df["date"] = pd.to_datetime(df["date"])
     return df
 
-df = load_data()
-tickers = [c for c in df.columns if c != "date"]
 
-# Sidebar: pick which stocks to compare
-chosen = st.sidebar.multiselect("Choose stocks", tickers, default=["AAPL", "MSFT", "GOOG"])
-if not chosen:
-    st.warning("Pick at least one stock from the sidebar.")
-    st.stop()
+def render_sidebar(df, tickers):
+    chosen = st.sidebar.multiselect(
+        "Choose stocks", tickers, default=["AAPL", "MSFT", "GOOG"]
+    )
 
-st.caption("Prices are indexed to 1.00 at the start, so each line shows growth since Jan 2018.")
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("**💰 What if I invested $1,000?**")
 
-# Key numbers: total growth for each chosen stock
-cols = st.columns(len(chosen))
-for col, t in zip(cols, chosen):
-    growth = (df[t].iloc[-1] - 1) * 100
-    col.metric(t, f"{df[t].iloc[-1]:.2f}x", f"{growth:+.1f}%")
+    calc_stock = st.sidebar.selectbox("Pick a stock", tickers, key="calc_stock")
+    result = compute_investment(df, calc_stock)
+    growth = (df[calc_stock].iloc[-1] - 1) * 100
+    st.sidebar.markdown(
+        f"""
+        <div style="background:#1e2a1a;border:1px solid #4a7c59;border-radius:6px;
+                    padding:10px;text-align:center;margin-top:8px;">
+          <div style="font-size:10px;color:#8ab89a;text-transform:uppercase;
+                      letter-spacing:1px;">Today's value</div>
+          <div style="font-size:24px;font-weight:bold;color:#c8dfc8;
+                      font-family:Georgia,serif;">${result:,.0f}</div>
+          <div style="font-size:10px;color:#8ab89a;">{growth:+.1f}% since Jan 2018</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-# Line chart comparing the chosen stocks over time
-fig = px.line(df, x="date", y=chosen, title="Normalized price over time")
-st.plotly_chart(fig, use_container_width=True)
+    return chosen
+
+
+def render_summary_metrics(df, chosen):
+    cols = st.columns(len(chosen))
+    for col, t in zip(cols, chosen):
+        growth = (df[t].iloc[-1] - 1) * 100
+        col.metric(t, f"{df[t].iloc[-1]:.2f}x", f"{growth:+.1f}%")
+
+
+def render_insight_row(df, chosen):
+    top_ticker, top_pct = compute_top_grower(df, chosen)
+    vol_ticker, vol_std = compute_most_volatile(df, chosen)
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.markdown(
+            f"""
+            <div style="background:#e8ede8;border:1px solid #4a7c59;border-radius:8px;
+                        padding:12px;display:flex;align-items:center;gap:12px;">
+              <span style="font-size:22px;">🏆</span>
+              <div>
+                <div style="font-size:10px;color:#4a7c59;text-transform:uppercase;
+                            letter-spacing:1.5px;">Top Grower</div>
+                <div style="font-size:17px;font-weight:bold;color:#2a4a2a;
+                            font-family:Georgia,serif;">{top_ticker}</div>
+                <div style="font-size:11px;color:#4a7c59;">{top_pct:+.1f}% since Jan 2018</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with col2:
+        st.markdown(
+            f"""
+            <div style="background:#ede8e8;border:1px solid #8b3a3a;border-radius:8px;
+                        padding:12px;display:flex;align-items:center;gap:12px;">
+              <span style="font-size:22px;">🎢</span>
+              <div>
+                <div style="font-size:10px;color:#8b3a3a;text-transform:uppercase;
+                            letter-spacing:1.5px;">Most Volatile</div>
+                <div style="font-size:17px;font-weight:bold;color:#4a1a1a;
+                            font-family:Georgia,serif;">{vol_ticker}</div>
+                <div style="font-size:11px;color:#8b3a3a;">
+                    &sigma; = {vol_std * 100:.2f}% daily returns</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def render_chart(df, chosen):
+    min_date = df["date"].min().to_pydatetime().date()
+    max_date = df["date"].max().to_pydatetime().date()
+
+    date_range = st.slider(
+        "Date range",
+        min_value=min_date,
+        max_value=max_date,
+        value=(min_date, max_date),
+        format="MMM YYYY",
+    )
+    start, end = date_range
+    mask = (df["date"].dt.date >= start) & (df["date"].dt.date <= end)
+    df_chart = df.loc[mask]
+
+    fig = px.line(
+        df_chart,
+        x="date",
+        y=chosen,
+        title="Normalized price over time",
+        color_discrete_sequence=["#2c4a6e", "#b8963e", "#4a7c59", "#8b3a3a", "#6b4c8a", "#8a6a3a"],
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def main():
+    st.set_page_config(page_title="Stock Explorer", layout="wide")
+    st.title("📈 Stock Price Explorer")
+
+    df = load_data()
+    tickers = [c for c in df.columns if c != "date"]
+
+    chosen = render_sidebar(df, tickers)
+
+    if not chosen:
+        st.warning("Pick at least one stock from the sidebar.")
+        st.stop()
+
+    st.caption(
+        "Prices are indexed to 1.00 at the start, so each line shows growth since Jan 2018."
+    )
+
+    render_summary_metrics(df, chosen)
+    st.markdown("<br>", unsafe_allow_html=True)
+    render_insight_row(df, chosen)
+    st.markdown("<br>", unsafe_allow_html=True)
+    render_chart(df, chosen)
+
+
+main()
