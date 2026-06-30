@@ -1,6 +1,7 @@
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+import yfinance as yf
 
 
 def compute_top_grower(df, chosen):
@@ -20,9 +21,28 @@ def compute_investment(df, stock, amount=1000.0):
     return amount * df[stock].iloc[-1]
 
 
+_TICKER_MAP = {
+    "AAPL": "AAPL",
+    "MSFT": "MSFT",
+    "GOOG": "GOOGL",
+    "AMZN": "AMZN",
+    "META": "META",
+    "NFLX": "NFLX",
+}
+
 @st.cache_data
 def load_data():
-    df = px.data.stocks()
+    raw = yf.download(
+        list(_TICKER_MAP.values()),
+        start="2018-01-01",
+        end="2026-06-30",
+        auto_adjust=True,
+        progress=False,
+    )
+    close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
+    reverse = {v: k for k, v in _TICKER_MAP.items()}
+    close = close.rename(columns=reverse)
+    df = (close / close.iloc[0]).reset_index().rename(columns={"Date": "date"})
     df["date"] = pd.to_datetime(df["date"])
     return df
 
@@ -144,6 +164,10 @@ def main():
 
     st.caption(
         "Prices are indexed to 1.00 at the start, so each line shows growth since Jan 2018."
+    )
+    st.info(
+        "💡 Did you know? The original Apple I computer was priced at $666.66 — "
+        "Steve Wozniak chose the number simply because he liked repeating digits."
     )
 
     render_summary_metrics(df, chosen)
