@@ -2,6 +2,24 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+
+def compute_top_grower(df, chosen):
+    final = {t: df[t].iloc[-1] for t in chosen}
+    ticker = max(final, key=final.get)
+    return ticker, (final[ticker] - 1) * 100
+
+
+def compute_most_volatile(df, chosen):
+    daily_returns = df[chosen].pct_change().dropna()
+    std_devs = daily_returns.std()
+    ticker = std_devs.idxmax()
+    return ticker, float(std_devs[ticker])
+
+
+def compute_investment(df, stock, amount=1000.0):
+    return amount * df[stock].iloc[-1]
+
+
 st.set_page_config(page_title="Stock Explorer", layout="wide")
 st.title("📈 Stock Price Explorer")
 
