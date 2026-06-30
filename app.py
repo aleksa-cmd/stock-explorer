@@ -24,6 +24,15 @@ def compute_investment(df, stock, amount=1000.0):
     return amount * df[stock].iloc[-1]
 
 
+_FACTS = {
+    "AAPL": "The original Apple I was priced at $666.66 — Wozniak chose it simply because he liked repeating digits.",
+    "MSFT": "Bill Gates dropped out of Harvard at 19 to co-found Microsoft. He later called it one of the easier decisions of his life.",
+    "GOOG": "Google's name is a misspelling of \"googol\" — 1 followed by 100 zeros. The typo happened during a domain search and stuck.",
+    "AMZN": "Amazon was originally named \"Cadabra\" — as in abracadabra. Jeff Bezos changed it after a lawyer kept mishearing it as \"cadaver.\"",
+    "META": "Mark Zuckerberg originally built Facebook as \"FaceMash\" — a site that let Harvard students rate each other's photos. The university shut it down within days.",
+    "NFLX": "Netflix's co-founder Reed Hastings got the idea after being charged a $40 late fee for a VHS copy of Apollo 13 at Blockbuster.",
+}
+
 _TICKER_MAP = {
     "AAPL": "AAPL",
     "MSFT": "MSFT",
@@ -198,10 +207,12 @@ def main():
     st.caption(
         "Prices are indexed to 1.00 at the start, so each line shows growth since Jan 2018."
     )
-    st.info(
-        "💡 Did you know? The original Apple I computer was priced at $666.66 — "
-        "Steve Wozniak chose the number simply because he liked repeating digits."
+    fact_stock = st.selectbox(
+        "💡 Did you know? Pick a stock:",
+        list(_FACTS.keys()),
+        key="fact_stock",
     )
+    st.info(f"**{fact_stock}:** {_FACTS[fact_stock]}")
 
     render_summary_metrics(df, chosen)
     st.markdown("<br>", unsafe_allow_html=True)
