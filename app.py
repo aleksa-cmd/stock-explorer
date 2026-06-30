@@ -86,10 +86,12 @@ def load_data():
 
 
 def render_sidebar(df, tickers):
-    chosen = st.sidebar.multiselect(
-        "Choose stocks", tickers, default=["AAPL", "MSFT", "GOOG"],
-        max_selections=6,
+    fact_stock = st.sidebar.selectbox(
+        "💡 Did you know? Pick a stock:",
+        sorted(_FACTS.keys()),
+        key="fact_stock",
     )
+    st.sidebar.info(f"**{fact_stock}:** {_FACTS[fact_stock]}")
 
     st.sidebar.markdown("---")
     st.sidebar.markdown("**💰 What if I invested $1,000?**")
@@ -116,8 +118,6 @@ def render_sidebar(df, tickers):
         unsafe_allow_html=True,
     )
 
-    return chosen
-
 
 def render_summary_metrics(df, chosen):
     cols = st.columns(len(chosen))
@@ -134,7 +134,7 @@ def render_insight_row(df, chosen):
     with col1:
         st.markdown(
             f"""
-            <div style="background:#e8ede8;border:1px solid #4a7c59;border-radius:8px;
+            <div style="background:#f0ebe0;border:1px solid #4a7c59;border-radius:8px;
                         padding:12px;display:flex;align-items:center;gap:12px;">
               <span style="font-size:22px;">🏆</span>
               <div>
@@ -151,7 +151,7 @@ def render_insight_row(df, chosen):
     with col2:
         st.markdown(
             f"""
-            <div style="background:#ede8e8;border:1px solid #8b3a3a;border-radius:8px;
+            <div style="background:#f0ebe0;border:1px solid #8b3a3a;border-radius:8px;
                         padding:12px;display:flex;align-items:center;gap:12px;">
               <span style="font-size:22px;">🎢</span>
               <div>
@@ -227,26 +227,24 @@ def render_chart(df, chosen):
 
 def main():
     st.set_page_config(page_title="Stock Explorer", layout="wide")
-    st.title("📈 Stock Price Explorer")
+    st.title("Stock Price Explorer")
 
     df = load_data()
     tickers = [c for c in df.columns if c != "date"]
 
-    chosen = render_sidebar(df, tickers)
-
-    if not chosen:
-        st.warning("Pick at least one stock from the sidebar.")
-        st.stop()
+    render_sidebar(df, tickers)
 
     st.caption(
         "Prices are indexed to 1.00 at the start, so each line shows growth since Jan 2016."
     )
-    fact_stock = st.selectbox(
-        "💡 Did you know? Pick a stock:",
-        sorted(_FACTS.keys()),
-        key="fact_stock",
+    chosen = st.multiselect(
+        "Choose stocks for the chart", tickers, default=["AAPL", "MSFT", "GOOG"],
+        max_selections=6,
     )
-    st.info(f"**{fact_stock}:** {_FACTS[fact_stock]}")
+
+    if not chosen:
+        st.warning("Pick at least one stock to display.")
+        st.stop()
 
     render_summary_metrics(df, chosen)
     st.markdown("<br>", unsafe_allow_html=True)
