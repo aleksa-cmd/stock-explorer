@@ -14,6 +14,15 @@ def make_df():
     })
 
 
+def make_yearly_df():
+    return pd.DataFrame({
+        "date": pd.to_datetime(["2020-01-01", "2021-01-01", "2022-01-01", "2023-01-01", "2024-01-01"]),
+        "AAPL": [1.0, 1.10, 0.90, 1.20, 2.00],
+        "MSFT": [1.0, 1.02, 1.04, 1.06, 3.00],
+        "GOOG": [1.0, 1.01, 1.02, 1.03, 1.50],
+    })
+
+
 # compute_top_grower
 def test_top_grower_picks_highest_final_value():
     df = make_df()
@@ -44,16 +53,24 @@ def test_most_volatile_returns_decimal_not_percent():
 
 # compute_investment
 def test_investment_multiplies_amount_by_final_value():
-    df = make_df()
-    result = compute_investment(df, "MSFT", 1000.0)
+    df = make_yearly_df()
+    # years_back=4: MSFT from 1.0 (2020) to 3.0 (2024) → $3,000
+    result = compute_investment(df, "MSFT", years_back=4, amount=1000.0)
     assert abs(result - 3000.0) < 0.01
 
 def test_investment_default_amount_is_1000():
-    df = make_df()
-    result = compute_investment(df, "MSFT")
+    df = make_yearly_df()
+    result = compute_investment(df, "MSFT", years_back=4)
     assert abs(result - 3000.0) < 0.01
 
 def test_investment_custom_amount():
-    df = make_df()
-    result = compute_investment(df, "AAPL", 500.0)
-    assert abs(result - 1000.0) < 0.01  # 500 * 2.0
+    df = make_yearly_df()
+    # years_back=4: AAPL from 1.0 (2020) to 2.0 (2024) → 500 * 2.0 = $1,000
+    result = compute_investment(df, "AAPL", years_back=4, amount=500.0)
+    assert abs(result - 1000.0) < 0.01
+
+def test_investment_one_year_back():
+    df = make_yearly_df()
+    # years_back=1: MSFT from 1.06 (2023) to 3.0 (2024)
+    result = compute_investment(df, "MSFT", years_back=1, amount=1000.0)
+    assert abs(result - (1000.0 * 3.00 / 1.06)) < 0.01

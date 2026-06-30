@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# Secrets & config with credentials
+.env
+*.env
+.streamlit/secrets.toml
+
+# Test cache
+.pytest_cache/
+
+# Superpowers tooling scratch
+.superpowers/
+docs/superpowers/
+
+# OS
+.DS_Store
+Thumbs.db
