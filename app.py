@@ -141,15 +141,44 @@ def render_chart(df, chosen):
     )
     start, end = date_range
     mask = (df["date"].dt.date >= start) & (df["date"].dt.date <= end)
-    df_chart = df.loc[mask]
+    df_chart = df.loc[mask].copy()
+
+    # Convert to percentage change for the chart only
+    for t in chosen:
+        df_chart[t] = (df_chart[t] - 1) * 100
 
     fig = px.line(
         df_chart,
         x="date",
         y=chosen,
-        title="Normalized price over time",
+        title="Price growth since Jan 2018",
         color_discrete_sequence=["#2c4a6e", "#b8963e", "#4a7c59", "#8b3a3a", "#6b4c8a", "#8a6a3a"],
+        labels={"date": "", "value": "Growth since Jan 2018", "variable": "Stock"},
     )
+
+    fig.update_traces(
+        line=dict(width=3),
+        hovertemplate="<b>%{fullData.name}</b><br>%{x|%b %d, %Y}<br>%{y:+.1f}%<extra></extra>",
+    )
+
+    fig.add_hline(
+        y=0,
+        line_dash="dash",
+        line_color="#a09070",
+        line_width=1,
+        annotation_text="Jan 2018 baseline",
+        annotation_position="bottom right",
+        annotation_font_color="#a09070",
+        annotation_font_size=10,
+    )
+
+    fig.update_layout(
+        yaxis_title="Growth since Jan 2018",
+        yaxis_ticksuffix="%",
+        legend_title_text="Stock",
+        hovermode="x unified",
+    )
+
     st.plotly_chart(fig, use_container_width=True)
 
 
