@@ -145,7 +145,7 @@ def render_chart(df, chosen):
 
     # Convert to percentage change for the chart only
     for t in chosen:
-        df_chart[t] = (df_chart[t] - 1) * 100
+        df_chart[t] = ((df_chart[t] - 1) * 100).round(2)
 
     fig = px.line(
         df_chart,
