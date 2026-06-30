@@ -11,9 +11,12 @@ def compute_top_grower(df, chosen):
 
 
 def compute_most_volatile(df, chosen):
-    daily_returns = df[chosen].pct_change().dropna()
+    daily_returns = df[chosen].pct_change(fill_method=None).dropna(how="all")
     std_devs = daily_returns.std()
-    ticker = std_devs.idxmax()
+    valid = std_devs.dropna()
+    if valid.empty:
+        return chosen[0], 0.0
+    ticker = valid.idxmax()
     return ticker, float(std_devs[ticker])
 
 
@@ -42,7 +45,8 @@ def load_data():
     close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
     reverse = {v: k for k, v in _TICKER_MAP.items()}
     close = close.rename(columns=reverse)
-    df = (close / close.iloc[0]).reset_index().rename(columns={"Date": "date"})
+    first_valid = close.apply(lambda col: col.dropna().iloc[0] if col.notna().any() else 1.0)
+    df = (close / first_valid).reset_index().rename(columns={"Date": "date"})
     df["date"] = pd.to_datetime(df["date"])
     return df
 
